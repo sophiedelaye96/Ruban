@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
 import { IMAGE_BUCKET, supabase } from '../lib/supabase';
 import { signOut, useAuth, useMe } from '../lib/auth';
 import { useProfile, useUpdateProfile } from '../lib/api';
@@ -20,7 +19,6 @@ export function Profile() {
   const { data: profile } = useProfile(me);
   const update = useUpdateProfile(me);
   const toast = useToast();
-  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [color, setColor] = useState<AvatarColor>('corail');
   const [password, setPassword] = useState('');
@@ -107,7 +105,7 @@ export function Profile() {
       {confirm === 'logout' && (
         <Confirm title="Se déconnecter ?" confirmLabel="Se déconnecter" onClose={() => setConfirm(null)}
           message={<p>Vos salons et vos listes vous attendront à votre prochaine connexion.</p>}
-          onConfirm={async () => { navigate('/', { replace: true }); await signOut(); }} />
+          onConfirm={async () => { await signOut(); window.location.replace('/'); }} />
       )}
       {confirm === 'delete' && (
         <Confirm title="Supprimer votre compte ?" confirmLabel="Supprimer mon compte" tone="danger" typeToConfirm="SUPPRIMER" onClose={() => setConfirm(null)}
@@ -119,8 +117,9 @@ export function Profile() {
             if (paths.length) await supabase.storage.from(IMAGE_BUCKET).remove(paths);
             const { error } = await supabase.rpc('delete_my_account');
             if (error) return toast(errorMessage(error), 'error');
-            navigate('/', { replace: true });
             await signOut();
+            // Rechargement complet vers l'accueil : aucune donnée en mémoire ne survit au compte
+            window.location.replace('/');
           }} />
       )}
     </>
