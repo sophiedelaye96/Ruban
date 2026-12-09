@@ -2,6 +2,8 @@
 
 *Offrez juste. Gardez la surprise.*
 
+**L'app : https://ruban.bancos-books.workers.dev**
+
 Ruban est une web app de **listes de cadeaux partagées**. Des proches se retrouvent dans un **salon** privé (« Noël 2026 », « Anniversaire de maman »…). Chacun y écrit sa liste d'envies, consulte celles des autres et réserve en un geste le cadeau qu'il va offrir. Les autres voient qui s'en occupe, mais **le destinataire ne voit jamais rien** : ni « réservé », ni « acheté », ni compteur, ni notification.
 
 **100 % gratuit** : GitHub (code) · Cloudflare (la web app) · Supabase (comptes, base de données, photos).
