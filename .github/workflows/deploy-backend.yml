@@ -1,0 +1,40 @@
+# Déploie le backend Supabase (tables, règles de sécurité, stockage, réglages de connexion)
+# à chaque modification du dossier supabase/ sur main, ou à la demande (onglet Actions).
+# Secret GitHub requis : SUPABASE_ACCESS_TOKEN. Variables du dépôt : SUPABASE_PROJECT_REF, SITE_URL.
+name: Déployer le backend
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**', 'scripts/apply-migrations.mjs', '.github/workflows/deploy-backend.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Vérifier la configuration
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "::warning::Secret SUPABASE_ACCESS_TOKEN ou variable SUPABASE_PROJECT_REF absent : déploiement ignoré (voir README)."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Base de données (tables, sécurité RLS, stockage des photos)
+        if: env.SKIP != '1'
+        run: node scripts/apply-migrations.mjs
+
+      - name: Réglages de connexion (inscription immédiate, adresses autorisées)
+        if: env.SKIP != '1' && env.SITE_URL != ''
+        run: |
+          curl -sf -X PATCH "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"mailer_autoconfirm\": true, \"password_min_length\": 8, \"site_url\": \"$SITE_URL\", \"uri_allow_list\": \"$SITE_URL/**\"}" > /dev/null
+          echo "Backend prêt."

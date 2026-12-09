@@ -1,0 +1,46 @@
+# Vérifications à chaque modification :
+#  1. types + compilation de la web app ;
+#  2. base Supabase locale (Docker) + migrations + tests de sécurité (scénarios 1 à 8) ;
+#  3. parcours complet dans un vrai navigateur (Chromium, format smartphone).
+name: Vérifications
+on:
+  push:
+  pull_request:
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+
+      - name: Types et compilation
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_KEY: placeholder
+
+      - name: Démarrer Supabase en local
+        run: npx supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Tests de sécurité (API)
+        run: |
+          export SUPABASE_URL=$(npx supabase status -o json | jq -r .API_URL)
+          export SUPABASE_KEY=$(npx supabase status -o json | jq -r .PUBLISHABLE_KEY)
+          npm test
+
+      - name: Parcours complet dans le navigateur
+        run: |
+          npx playwright install --with-deps chromium
+          export VITE_SUPABASE_URL=$(npx supabase status -o json | jq -r .API_URL)
+          export VITE_SUPABASE_KEY=$(npx supabase status -o json | jq -r .PUBLISHABLE_KEY)
+          npx vite build
+          (npx vite preview --port 4173 --strictPort &) ; sleep 3
+          BASE_URL=http://localhost:4173 SHOTS=captures node tests/e2e-ui.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures-ecran, path: captures, if-no-files-found: ignore }
