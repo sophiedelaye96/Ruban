@@ -4,7 +4,7 @@
 
 Ruban est une web app de **listes de cadeaux partagées**. Des proches se retrouvent dans un **salon** privé (« Noël 2026 », « Anniversaire de maman »…). Chacun y écrit sa liste d'envies, consulte celles des autres et réserve en un geste le cadeau qu'il va offrir. Les autres voient qui s'en occupe, mais **le destinataire ne voit jamais rien** : ni « réservé », ni « acheté », ni compteur, ni notification.
 
-**100 % gratuit** : GitHub (code) · Netlify (la web app) · Supabase (comptes, base de données, photos).
+**100 % gratuit** : GitHub (code) · Cloudflare (la web app) · Supabase (comptes, base de données, photos).
 
 ---
 
@@ -42,7 +42,7 @@ Tout cela est vérifié automatiquement (voir *Tests*).
 | Comptes | Supabase Auth (e-mail + mot de passe) |
 | Base de données | PostgreSQL (Supabase) avec Row Level Security et fonctions serveur |
 | Photos | Supabase Storage (privé) |
-| Hébergement | Netlify (déploiement automatique à chaque push) |
+| Hébergement | Cloudflare Workers, fichiers statiques (déploiement automatique à chaque push) |
 | CI | GitHub Actions : Supabase local dans Docker + tests de sécurité + parcours navigateur Playwright |
 
 ## Organisation du code
@@ -62,7 +62,8 @@ scripts/                  application des migrations, génération des icônes
 
 - **Tableau de bord Supabase** (supabase.com → projet `ruban`) : *Authentication → Users* pour voir ou supprimer des comptes ; *Table Editor* pour consulter les données ; *Storage → gift-images* pour les photos.
   ⚠️ Le tableau de bord Supabase contourne les règles de sécurité : il montre les réservations. Évitez de le consulter si vous êtes vous-même membre d'un salon !
-- **Netlify** : *Deploys* pour l'historique des mises en ligne ; *Domain management* pour un nom de domaine personnalisé (pensez alors à l'ajouter dans Supabase → *Authentication → URL Configuration*).
+- **Cloudflare** (*Workers & Pages → ruban*) : *Deployments* pour l'historique des mises en ligne ; *Settings → Domains & Routes* pour un nom de domaine personnalisé (pensez alors à l'ajouter dans Supabase → *Authentication → URL Configuration*).
+- **Clés publiques** : l'adresse et la clé *publishable* Supabase sont dans `.env.production` (publiques par conception).
 - **Mises à jour du backend** : toute nouvelle migration dans `supabase/migrations/` est appliquée automatiquement par l'action *Déployer le backend*, si le secret GitHub `SUPABASE_ACCESS_TOKEN` et la variable `SUPABASE_PROJECT_REF` sont définis (*Settings → Secrets and variables → Actions*). Ajoutez aussi la variable `SITE_URL` (adresse de l'app) pour que les liens des e-mails pointent au bon endroit.
 - **Veille** : l'action *Garder Supabase éveillé* interroge la base chaque jour pour que le projet gratuit ne soit pas mis en pause.
 

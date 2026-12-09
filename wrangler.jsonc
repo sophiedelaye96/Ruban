@@ -1,0 +1,11 @@
+// Hébergement gratuit sur Cloudflare (Workers, fichiers statiques), comme La Bibliothèque de Blanco.
+// Cloudflare compile avec « npm run build » puis publie le dossier dist/.
+{
+  "name": "ruban",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // App à page unique : toute adresse inconnue renvoie l'app (index.html)
+    "not_found_handling": "single-page-application"
+  }
+}
