@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { supabase } from '../lib/supabase';
+import { IMAGE_BUCKET, supabase } from '../lib/supabase';
 import { signOut, useAuth, useMe } from '../lib/auth';
 import { useProfile, useUpdateProfile } from '../lib/api';
 import { errorMessage } from '../lib/errors';
@@ -107,16 +107,20 @@ export function Profile() {
       {confirm === 'logout' && (
         <Confirm title="Se déconnecter ?" confirmLabel="Se déconnecter" onClose={() => setConfirm(null)}
           message={<p>Vos salons et vos listes vous attendront à votre prochaine connexion.</p>}
-          onConfirm={async () => { await signOut(); navigate('/', { replace: true }); }} />
+          onConfirm={async () => { navigate('/', { replace: true }); await signOut(); }} />
       )}
       {confirm === 'delete' && (
         <Confirm title="Supprimer votre compte ?" confirmLabel="Supprimer mon compte" tone="danger" typeToConfirm="SUPPRIMER" onClose={() => setConfirm(null)}
           message={<p>Vos listes et vos réservations seront effacées de tous vos salons. Les salons que vous avez créés seront transmis à un autre membre (ou supprimés si vous y êtes seul). Cette action est irréversible.</p>}
           onConfirm={async () => {
+            // Mes photos d'abord (le stockage n'est pas effacé par la base)
+            const { data: mine } = await supabase.from('gifts').select('image_path').eq('owner_id', me).not('image_path', 'is', null);
+            const paths = (mine ?? []).map((g) => g.image_path as string);
+            if (paths.length) await supabase.storage.from(IMAGE_BUCKET).remove(paths);
             const { error } = await supabase.rpc('delete_my_account');
             if (error) return toast(errorMessage(error), 'error');
-            await signOut();
             navigate('/', { replace: true });
+            await signOut();
           }} />
       )}
     </>

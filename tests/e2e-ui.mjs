@@ -15,14 +15,18 @@ const DOMAIN = process.env.TEST_EMAIL_DOMAIN ?? 'example.com';
 const run = randomUUID().slice(0, 6);
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const launch = {};
+if (process.env.CHROMIUM_PATH) launch.executablePath = process.env.CHROMIUM_PATH;
+// Derrière un proxy HTTPS (environnement de test), le navigateur doit passer par lui
+if (process.env.E2E_USE_PROXY && process.env.HTTPS_PROXY) launch.proxy = { server: process.env.HTTPS_PROXY };
+const browser = await chromium.launch(launch);
 const step = (msg) => console.log(`• ${msg}`);
 let shotN = 0;
 const shot = async (page, name) => SHOTS && page.screenshot({ path: `${SHOTS}/${String(++shotN).padStart(2, '0')}-${name}.png`, fullPage: true });
 
 async function person(name) {
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'fr-FR',
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, ignoreHTTPSErrors: !!process.env.E2E_USE_PROXY, isMobile: true, hasTouch: true, locale: 'fr-FR',
   });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   const page = await context.newPage();

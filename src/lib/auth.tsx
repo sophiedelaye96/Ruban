@@ -50,6 +50,7 @@ export function useMe(): string {
 }
 
 export async function signOut() {
-  await supabase.auth.signOut();
+  // « local » : la session de cet appareil est effacée même si le compte vient d'être supprimé
+  await supabase.auth.signOut({ scope: 'local' });
   queryClient.clear();
 }
